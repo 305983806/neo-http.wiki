@@ -1,4 +1,3 @@
-# 构建标准化 RESTful Web 服务
 本教程将引导利用 Srping Boot 和 neo-http-server 创建 “Hello World” Restful Web 服务。
 
 ## 构建目标
