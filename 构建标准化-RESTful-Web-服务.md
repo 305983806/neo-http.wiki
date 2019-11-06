@@ -1,11 +1,57 @@
 本教程将引导利用 Srping Boot 和 neo-http-server 创建 “Hello World” Restful Web 服务。
 
-## 构建目标
-在这里，你将会构建一个接受 HTTP GET 请求的服务，服务请求资源如下：
-```url
-http://localhost:8080/courses
+### 步骤1
+通过 Gradle 构建引入 neo-http-server，当前版本为`0.1.1`
+```groovy
+dependencies {
+    compile ("com.neo:neo-http-server:0.1.1")
+}
 ```
-并返回一个 `JSON` 格式的 Courses 数组：
+服务端主要用到 neo-http-server 的 `HttpFilter`、`SignatureHttpFilter`和`RestExceptionHandler`。    
+- **HttpFilter**：主要提供了一套请求与响应规范，包括提供`RequestId`的生成；
+- **SignatureHttpFilter**：派生自`HttpFilter`，在其基础上，增加了请求签名机制；
+- **RestExceptionHandler**：处理请求时可能抛出的异常的处理，处理结果都是封装成一个ResponseEntity对象。通过ResponseEntity我们可以指定需要响应的状态码、header和body等信息。并且确保不会将内部未经处理的非结构化的异常信息响应给前端。
+
+### 步骤2
+以下通过 Spring Boot 例子注入`HttpFilter`，同理可注入`SignatureHttpFilter`。
+```java
+@Configuration
+public class DefaultConfig {
+    @Bean
+    public HttpFilter httpFilter() {
+        return new HttpFilter();
+    }
+}
+```
+
+### 步骤3
+将 `RestExceptionHandler` 和 `HttpFilter` 加入自动扫描，此处我们将整个包加入自动扫描，您也可以按需扫描。
+```java
+@SpringBootApplication(scanBasePackages = {"com.neo.*"})
+public class Server {
+    public static void main(String[] args) {
+        SpringApplication.run(Server.class, args);
+    }
+}
+```
+
+### 返回结果
+调用 API 服务后返回数据采用统一格式，返回的HTTP状态码为2xx，代表调用成功；返回 4xx 或5xx的HTTP状态码代表调用失败。调用成功返回的数据格式为JSON。本文档中的返回示例为了便于用户查看，做了格式化处理，实际返回结果是没有进行换行、缩进等处理的。
+
+#### 返回成功
+JSON返回结果包括请求是否成功信息和具体的业务数据。示例如下：
 ```json
-{"courses":[{"id":1,"name":"语文"}]}
+{
+    "requestId": "ceb06ae9ed774f4fafb5f10d1244a529",
+    "code": "0",
+    "message": "OK",
+    "result": {
+        "courses": [
+            {
+                "name": "语文",
+                "id": 1
+            }
+        ]
+    }
+}
 ```
